@@ -1,0 +1,67 @@
+{
+  "aperture": {
+    "after_lens": 2,
+    "diameter_mm": 9.058622
+  },
+  "defocus_mm": -1.738447,
+  "enabled": [
+    true,
+    true,
+    true
+  ],
+  "field_deg": 0.0,
+  "image_plane": {
+    "format": "full_frame"
+  },
+  "lenses": [
+    {
+      "diameter": 16.426235,
+      "front": {
+        "radius": 17.866766
+      },
+      "gap": 5.385814,
+      "glass": "N-BK7",
+      "id": 1,
+      "rear": {
+        "radius": -156.675174
+      },
+      "thickness": 6.441075
+    },
+    {
+      "diameter": 13.439647,
+      "front": {
+        "radius": -26.499032
+      },
+      "gap": 8.661106,
+      "glass": "N-F2",
+      "id": 2,
+      "rear": {
+        "radius": 18.597485
+      },
+      "thickness": 1.991059
+    },
+    {
+      "diameter": 13.937412,
+      "front": {
+        "radius": 89.776544
+      },
+      "gap": 0.0,
+      "glass": "N-BK7",
+      "id": 3,
+      "rear": {
+        "radius": -16.845089
+      },
+      "thickness": 2.588376
+    }
+  ],
+  "name": "Cooke Triplet · Study",
+  "pupil_mm": 15.000091,
+  "schema_version": "1.0",
+  "shutter": {
+    "exposure_s": 0.008
+  },
+  "target": {
+    "f_number": 4.0,
+    "focal_length": 50.0
+  }
+}

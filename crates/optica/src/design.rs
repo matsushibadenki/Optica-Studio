@@ -17,9 +17,10 @@ impl Document {
         let z = self.image();
         let (mut a, mut b) = (0., 0.);
         for i in 0..24 {
-            let y = self.pupil_mm * 0.5 * ((i as f64 + 0.5) / 24.).sqrt();
+            let rho = ((i as f64 + 0.5) / 24.).sqrt() * 0.5;
             for (_, nm) in self.waves() {
-                if let Some(ray) = self.trace(0., y, 0., nm, false) {
+                let y = self.effective_pupil_mm(nm) * rho;
+                if let Some(ray) = self.trace_optics(0., y, 0., nm, false) {
                     let slope = ray.dir.y / ray.dir.z;
                     a += slope * ray.at(z).y;
                     b += slope * slope;
@@ -38,14 +39,22 @@ impl Document {
     fn loss(&mut self) -> Option<f64> {
         self.validate().ok()?;
         self.refocus().ok()?;
+        let clearance = self.mechanical_clearance(self.mechanical_planes(self.image()));
+        if clearance.mount_interference || clearance.shutter_interference {
+            return None;
+        }
         let e = self.paraxial(D).0;
         let mut loss = 2000. * (e / self.target.focal_length - 1.).abs()
-            + 500. * (e / self.pupil_mm / self.target.f_number - 1.).abs();
+            + 500. * (e / self.effective_pupil_mm(D) / self.target.f_number - 1.).abs();
         for angle in [0., self.field_deg.max(1.)] {
             let spot = self.spot(angle, 24);
-            if spot.dots.len() != spot.launched {
+            let missing = spot.launched - spot.dots.len();
+            let configured_opening =
+                self.aperture.is_some() || self.mount.is_some() || self.shutter.plane.is_some();
+            if missing > 0 && (!configured_opening || missing * 2 > spot.launched) {
                 return None;
             }
+            loss += 500. * missing as f64 / spot.launched as f64;
             loss += spot.rms?;
         }
         Some(loss)
@@ -53,7 +62,9 @@ impl Document {
     pub fn optimize(&self, target: Target) -> Answer<Candidate> {
         let mut best = self.clone();
         best.target = target;
-        best.pupil_mm = best.target.focal_length / best.target.f_number;
+        if best.aperture.is_none() {
+            best.pupil_mm = best.target.focal_length / best.target.f_number;
+        }
         best.validate()?;
         let mut score = best.loss().unwrap_or(f64::INFINITY);
         for stage in 0..9 {

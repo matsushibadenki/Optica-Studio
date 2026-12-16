@@ -37,13 +37,22 @@ function preview() {
         let data = "";
         const url = new URL(req.url, "http://localhost");
         const svg = url.pathname === "/scene";
-        if (svg)
+        if (svg) {
+          const preview = url.searchParams.has("kind")
+            ? {
+                id: +url.searchParams.get("id"),
+                revision: +url.searchParams.get("revision"),
+                kind: url.searchParams.get("kind"),
+                delta_mm: +url.searchParams.get("delta_mm"),
+              }
+            : null;
           data = JSON.stringify({
             cmd: "svg",
             w: +url.searchParams.get("w"),
             h: +url.searchParams.get("h"),
+            preview,
           });
-        else {
+        } else {
           if (
             req.method !== "POST" ||
             req.headers["content-type"] !== "application/json"

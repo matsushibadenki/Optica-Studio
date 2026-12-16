@@ -9,6 +9,8 @@
   color-scheme: dark;
   font-variant-numeric: tabular-nums;
   background: #0e131b;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 body,
 h3 {
@@ -109,6 +111,11 @@ textarea:focus-visible,
 .number:focus-within {
   outline: 2px solid var(--blue);
   outline-offset: -1px;
+}
+.panel-body:focus-visible,
+.graphs:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 i {
   flex: 1;
@@ -232,12 +239,33 @@ header .select {
   flex: 1;
 }
 aside {
+  display: flex;
+  flex-direction: column;
   flex: 0 0 clamp(214px, 17.4vw, 310px);
+  min-width: 0;
   border-right: 1px solid var(--rule);
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
+  overflow: hidden;
+}
+aside > :not(.panel-body) {
+  flex-shrink: 0;
+}
+.panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: none;
   padding-bottom: 13px;
+}
+.panel-body::-webkit-scrollbar,
+.graphs::-webkit-scrollbar {
+  width: 9px;
+  height: 0;
+}
+.panel-body::-webkit-scrollbar-thumb,
+.graphs::-webkit-scrollbar-thumb {
+  background: var(--faint);
+  border: 2px solid var(--bg);
+  border-radius: 6px;
 }
 main + aside {
   flex-basis: clamp(260px, 21vw, 338px);
@@ -310,6 +338,58 @@ h3 {
   height: 19px;
   background: var(--text);
   margin: 0 8px;
+}
+.tree .image-link {
+  padding-left: 32px;
+  min-height: 32px;
+}
+.camera-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+.camera-tabs button {
+  min-height: 25px;
+}
+.camera-tabs button.active {
+  background: var(--sel);
+  color: var(--text);
+}
+.capture-heading,
+.camera-toggle,
+.image-focus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.capture-heading {
+  justify-content: space-between;
+  min-height: 33px;
+}
+.capture-heading span {
+  color: var(--faint);
+  cursor: help;
+}
+.camera-toggle {
+  min-height: 34px;
+  cursor: pointer;
+}
+.camera-readout output {
+  color: var(--muted);
+  text-align: right;
+}
+.collision-text {
+  color: #e58764;
+}
+.camera-format > .select {
+  flex-basis: 66%;
+}
+.image-focus .field {
+  flex: 1;
 }
 .lens-icon {
   color: #badbff;
@@ -445,11 +525,12 @@ main,
   flex-direction: column;
 }
 .tools {
-  height: 41px;
+  min-height: 41px;
   border-bottom: 1px solid var(--rule);
   gap: clamp(4px, 0.74vw, 13px);
-  padding: 0 14px;
+  padding: 4px 14px;
   flex-shrink: 0;
+  flex-wrap: wrap;
   white-space: nowrap;
 }
 .tools .select {
@@ -502,6 +583,33 @@ main,
   flex: 1;
   min-height: 0;
   position: relative;
+  overflow: clip;
+}
+.lens-handle {
+  position: absolute;
+  z-index: 2;
+  width: 23px;
+  height: 23px;
+  min-height: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: ew-resize;
+}
+.lens-handle[data-edit="position"] {
+  cursor: grab;
+  height: 44px;
+  z-index: 1;
+}
+.lens-handle[data-edit="position"]:active {
+  cursor: grabbing;
+}
+.lens-handle[data-edit="diameter"] {
+  cursor: ns-resize;
+}
+.lens-handle:hover:not(:disabled),
+.lens-handle:focus-visible {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
 }
 .scene img,
 .plot svg {
@@ -645,6 +753,7 @@ footer em {
   padding: 10px;
   line-height: 1.6;
   user-select: text;
+  overscroll-behavior: none;
 }
 .primary {
   width: 100%;
@@ -687,7 +796,7 @@ article button {
 @media (max-width: 1160px) {
   .tools {
     gap: 4px;
-    padding: 0 7px;
+    padding-inline: 7px;
     font-size: 12px;
   }
   .tools button {
@@ -757,7 +866,7 @@ article button {
     height: 36px;
   }
   .tools {
-    height: 37px;
+    min-height: 37px;
   }
   header {
     height: 42px;
@@ -772,7 +881,8 @@ article button {
     display: none;
   }
   .graphs {
-    overflow: auto;
+    overflow: hidden auto;
+    overscroll-behavior: none;
     flex-direction: column;
   }
   .graph {
@@ -787,10 +897,11 @@ article button {
 @media (max-width: 660px) {
   .workspace {
     flex-direction: column;
-    overflow: auto;
+    overflow: hidden auto;
+    overscroll-behavior: none;
   }
   .app:not(.popup) .workspace > aside:first-child {
-    display: block;
+    display: flex;
     order: 2;
   }
   main {
@@ -805,8 +916,13 @@ article button {
     border: 0;
     border-top: 1px solid var(--rule);
   }
+  .workspace .panel-body {
+    overflow: visible;
+  }
   header {
-    overflow: auto;
+    height: auto;
+    min-height: 42px;
+    flex-wrap: wrap;
   }
   header .brand,
   header em,
@@ -815,8 +931,8 @@ article button {
   footer > span:not([role]) {
     display: none;
   }
-  .tools {
-    overflow: auto;
+  header nav {
+    height: 41px;
   }
   .metrics div {
     flex-direction: column;
@@ -834,10 +950,6 @@ article button {
 }
 .tools .select svg {
   right: 5px;
-}
-.tools {
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 @media (min-height: 791px) and (max-height: 900px) {
   .tree button {

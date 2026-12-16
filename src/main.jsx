@@ -177,6 +177,20 @@ function App() {
   useEffect(() => {
     if (s) document.documentElement.lang = s.lang;
   }, [s?.lang]);
+  useEffect(() => {
+    function lockPanelSwipe(event) {
+      if (event.ctrlKey || event.metaKey || !(event.target instanceof Element))
+        return;
+      const target = event.target;
+      if (target.matches("textarea:focus")) return;
+      if (target.closest("header, .tools, aside, .graphs")) {
+        event.preventDefault();
+      }
+    }
+    // Trackpad swipes are wheel events in the desktop WebView.
+    document.addEventListener("wheel", lockPanelSwipe, { passive: false });
+    return () => document.removeEventListener("wheel", lockPanelSwipe);
+  }, []);
   if (!s)
     return (
       <div className="loading">
@@ -191,7 +205,15 @@ function App() {
     m = s.analysis.metrics;
   const status = busy
     ? "computing"
-    : message || (!m.focused ? "focusError" : !m.passed ? "blocked" : "ready");
+    : message ||
+      (!m.focused
+        ? "focusError"
+        : m.mechanical_clearance.mount_interference ||
+            m.mechanical_clearance.shutter_interference
+          ? "mountCollision"
+          : !m.passed
+            ? "blocked"
+            : "ready");
   return (
     <Context.Provider
       value={{

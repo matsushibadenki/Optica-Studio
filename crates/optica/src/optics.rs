@@ -1,3 +1,4 @@
+use crate::{Aperture, ImagePlane, Mount, Shutter};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::ops::{Add, Mul};
@@ -77,6 +78,12 @@ impl Face {
     pub fn sag(&self, r: f64) -> f64 {
         self.profile(r * r).0
     }
+    // Conservative bounds. The conic and fourth-order terms are each monotonic in r.
+    pub(crate) fn sag_bounds(&self, r: f64) -> (f64, f64) {
+        let a4 = self.a4 * r.powi(4);
+        let conic = self.sag(r) - a4;
+        (conic.min(0.) + a4.min(0.), conic.max(0.) + a4.max(0.))
+    }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -90,6 +97,14 @@ pub struct Lens {
     pub glass: Glass,
 }
 impl Lens {
+    pub(crate) fn paraxial(&self, (mut y, mut u): (f64, f64), nm: f64) -> (f64, f64) {
+        let n = self.glass.index(nm);
+        u -= (n - 1.) * self.front.curvature() * y;
+        y += self.thickness * u / n;
+        u -= (1. - n) * self.rear.curvature() * y;
+        (y, u)
+    }
+
     pub fn new(
         id: u32,
         r: [f64; 2],
@@ -126,6 +141,14 @@ pub struct Document {
     pub field_deg: f64,
     pub defocus_mm: f64,
     pub enabled: [bool; 3],
+    #[serde(default)]
+    pub aperture: Option<Aperture>,
+    #[serde(default)]
+    pub shutter: Shutter,
+    #[serde(default)]
+    pub image_plane: ImagePlane,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mount: Option<Mount>,
 }
 impl Document {
     pub fn preset(n: usize) -> Self {
@@ -170,6 +193,10 @@ impl Document {
                 _ => 0.056,
             },
             enabled: [true; 3],
+            aperture: None,
+            shutter: Shutter::default(),
+            image_plane: ImagePlane::default(),
+            mount: None,
         }
     }
     pub fn validate(&self) -> Answer<()> {
@@ -225,7 +252,7 @@ impl Document {
                 }
             }
         }
-        Ok(())
+        self.validate_camera()
     }
     pub fn waves(&self) -> impl Iterator<Item = (usize, f64)> + '_ {
         WAVES
@@ -240,10 +267,7 @@ impl Document {
     pub fn paraxial(&self, nm: f64) -> (f64, f64) {
         let (mut y, mut u) = (1., 0.);
         for (i, l) in self.lenses.iter().enumerate() {
-            let n = l.glass.index(nm);
-            u -= (n - 1.) * l.front.curvature() * y;
-            y += l.thickness * u / n;
-            u -= (1. - n) * l.rear.curvature() * y;
+            (y, u) = l.paraxial((y, u), nm);
             if i + 1 < self.lenses.len() {
                 y += l.gap * u
             }
@@ -359,6 +383,30 @@ impl Ray {
 }
 impl Document {
     pub fn trace(&self, x: f64, y: f64, field: f64, nm: f64, record: bool) -> Option<Ray> {
+        if self.mount.is_none() && self.shutter.plane.is_none() {
+            return self.trace_optics(x, y, field, nm, record);
+        }
+        let mut ray = self.trace_optics(x, y, field, nm, true)?;
+        if ray
+            .mechanical_block(self.mechanical_planes(self.image()), x, y, field)
+            .is_some()
+        {
+            return None;
+        }
+        if !record {
+            ray.points.clear();
+        }
+        Some(ray)
+    }
+
+    pub(crate) fn trace_optics(
+        &self,
+        x: f64,
+        y: f64,
+        field: f64,
+        nm: f64,
+        record: bool,
+    ) -> Option<Ray> {
         let (sin, cos) = field.to_radians().sin_cos();
         let dir = V {
             x: 0.,
@@ -373,14 +421,37 @@ impl Document {
             optical_path: -500.,
             transmission: 1.,
         };
+        let stop = self.stop_plane();
+        let after_lens = self.aperture.as_ref().and_then(|a| a.after_lens);
+        if let Some(stop) = stop.filter(|_| after_lens.is_none()) {
+            ray.pass_stop(stop, record)?;
+        }
         let mut z = 0.;
         for l in &self.lenses {
             let n = l.glass.index(nm);
             ray.refract(&l.front, z, l.diameter / 2., [1., n], record)?;
             z += l.thickness;
             ray.refract(&l.rear, z, l.diameter / 2., [n, 1.], record)?;
+            if let Some(stop) = stop.filter(|_| after_lens == Some(l.id)) {
+                ray.pass_stop(stop, record)?;
+            }
             z += l.gap;
         }
         Some(ray)
+    }
+}
+
+impl Ray {
+    fn pass_stop(&mut self, stop: crate::camera::StopPlane, record: bool) -> Option<()> {
+        let hit = self.at(stop.z);
+        if hit.x.hypot(hit.y) > stop.radius || hit.z < self.p.z - 1e-8 {
+            return None;
+        }
+        self.optical_path += (stop.z - self.p.z) / self.dir.z;
+        self.p = hit;
+        if record {
+            self.points.push(hit);
+        }
+        Some(())
     }
 }

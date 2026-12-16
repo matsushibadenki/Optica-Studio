@@ -13,6 +13,10 @@ fn tools() -> Value {
             "Read active prescription, mm, degrees and measured performance",
         ),
         ("get_schema", "Get prescription JSON schema"),
+        (
+            "list_snippets",
+            "List historical lens studies and their patent sources",
+        ),
         ("add_lens", "Append a positive lens with two new surfaces"),
         (
             "search_materials",
@@ -41,6 +45,12 @@ fn tools() -> Value {
         add(name, desc, json!({}), &[])
     }
     add("analyze_tolerance","Uniform +/- mm on non-planar radii, thicknesses and gaps. Fixed image plane. Up to 1000 trials.",json!({"mm":{"type":"number","minimum":0,"maximum":2},"runs":{"type":"integer","minimum":1,"maximum":1000},"seed":{"type":"integer","minimum":0}}),&["mm","runs","seed"]);
+    add(
+        "get_snippet",
+        "Read an editable historical lens study with its source. Uses modern glasses and a normalized focal length.",
+        json!({"id":{"enum":LENS_SNIPPETS.iter().map(|snippet| snippet.id).collect::<Vec<_>>()}}),
+        &["id"],
+    );
     add(
         "create_system",
         "Load a singlet, doublet or triplet",
@@ -75,6 +85,11 @@ fn call(s: &mut Studio, name: &str, a: &Value) -> Answer<Value> {
     match name {
         "get_system" => return Ok(json!({"doc":d,"metrics":s.analysis.metrics})),
         "get_schema" => return Ok(schema()),
+        "list_snippets" => return Ok(json!(LENS_SNIPPETS)),
+        "get_snippet" => {
+            let snippet = lens_snippet(a["id"].as_str().ok_or("id")?)?;
+            return Ok(json!({"snippet": snippet, "doc": snippet.document()?}));
+        }
         "create_system" => s.dispatch(Action::Preset {
             count: a["count"].as_u64().ok_or("count")? as usize,
         })?,
@@ -166,12 +181,18 @@ fn preview(s: &mut Studio, m: &Value) -> Answer<Value> {
             Ok(Value::Null)
         }
         Some("draw") | Some("svg") => {
-            let scene = s.scene(
-                m["w"].as_f64().ok_or("width")?,
-                m["h"].as_f64().ok_or("height")?,
+            let spec = if m["cmd"] == "draw" { &m["spec"] } else { m };
+            let scene = s.scene_preview(
+                spec["w"].as_f64().ok_or("width")?,
+                spec["h"].as_f64().ok_or("height")?,
+                if spec["preview"].is_null() {
+                    None
+                } else {
+                    Some(serde_json::from_value(spec["preview"].clone()).map_err(|_| "preview")?)
+                },
             );
             if m["cmd"] == "svg" {
-                Ok(json!(scene.svg()))
+                Ok(json!(scene.editor_svg()))
             } else {
                 Ok(json!({"layout":scene.layout,"native":false}))
             }

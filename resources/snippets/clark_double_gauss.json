@@ -1,0 +1,80 @@
+{
+  "aperture": {
+    "after_lens": 2,
+    "diameter_mm": 8.709193
+  },
+  "defocus_mm": -1.445467,
+  "enabled": [
+    true,
+    true,
+    true
+  ],
+  "field_deg": 0.0,
+  "image_plane": {
+    "format": "full_frame"
+  },
+  "lenses": [
+    {
+      "diameter": 24.559997,
+      "front": {
+        "radius": 20.139198
+      },
+      "gap": 0.9824,
+      "glass": "N-BK7",
+      "id": 1,
+      "rear": {
+        "radius": 61.891193
+      },
+      "thickness": 4.12608
+    },
+    {
+      "diameter": 22.595198,
+      "front": {
+        "radius": 32.419197
+      },
+      "gap": 11.788799,
+      "glass": "N-F2",
+      "id": 2,
+      "rear": {
+        "radius": 23.577597
+      },
+      "thickness": 2.456
+    },
+    {
+      "diameter": 22.595198,
+      "front": {
+        "radius": -23.577597
+      },
+      "gap": 0.9824,
+      "glass": "N-F2",
+      "id": 3,
+      "rear": {
+        "radius": -32.419197
+      },
+      "thickness": 2.456
+    },
+    {
+      "diameter": 24.559997,
+      "front": {
+        "radius": -61.891193
+      },
+      "gap": 0.0,
+      "glass": "N-BK7",
+      "id": 4,
+      "rear": {
+        "radius": -20.139198
+      },
+      "thickness": 4.12608
+    }
+  ],
+  "name": "Clark Double Gauss · Study",
+  "pupil_mm": 13.333355,
+  "schema_version": "1.0",
+  "shutter": {
+    "exposure_s": 0.008
+  },
+  "target": {
+    "f_number": 4.5,
+    "focal_length": 50.0
+  }
+}

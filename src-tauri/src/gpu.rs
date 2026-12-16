@@ -1,6 +1,6 @@
 //! A retained AppKit child view owns the Metal surface on the main thread.
 //! Only the CSS viewport rectangle crosses IPC. Vertex buffers never leave Rust.
-use objc2::{rc::Retained, MainThreadOnly};
+use objc2::{define_class, msg_send, rc::Retained, MainThreadOnly};
 use objc2_app_kit::NSView;
 use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
 use optica::scene::{Scene, STOPS};
@@ -9,6 +9,20 @@ use std::{cell::RefCell, ptr::NonNull};
 use tauri::WebviewWindow;
 use wgpu::{util::DeviceExt, *};
 thread_local! {static GPU:RefCell<Option<Renderer>>=const{RefCell::new(None)};}
+define_class!(
+    // SAFETY: This main-thread NSView subclass supplies the standard hitTest: ABI.
+    #[unsafe(super = NSView)]
+    #[thread_kind = MainThreadOnly]
+    struct RenderView;
+
+    impl RenderView {
+        #[unsafe(method(hitTest:))]
+        fn hit_test(&self, _point: NSPoint) -> *mut NSView {
+            // The WebView underneath owns pointer interaction.
+            std::ptr::null_mut()
+        }
+    }
+);
 struct Renderer {
     surface: Surface<'static>,
     device: Device,
@@ -50,7 +64,7 @@ fn mesh(scene: &Scene) -> Vec<Vertex> {
             }
         }
     }
-    for (path, color, width) in &scene.lines {
+    for (path, color, width) in scene.lines.iter().chain(&scene.controls) {
         for seg in path.windows(2) {
             let [x, y] = seg[0];
             let [u, v] = seg[1];
@@ -74,7 +88,10 @@ fn mesh(scene: &Scene) -> Vec<Vertex> {
 }
 impl Renderer {
     fn new(parent: &NSView, frame: NSRect, mtm: MainThreadMarker) -> Option<Self> {
-        let view = NSView::initWithFrame(NSView::alloc(mtm), frame);
+        // SAFETY: AppKit initializes this NSView subclass on the main thread.
+        let render_view: Retained<RenderView> =
+            unsafe { msg_send![RenderView::alloc(mtm), initWithFrame: frame] };
+        let view = Retained::into_super(render_view);
         view.setWantsLayer(true);
         let instance = Instance::default();
         // SAFETY: Built on the main thread. Renderer retains the NSView until after the surface.

@@ -3,7 +3,7 @@
 mod gpu;
 use optica::{
     studio::{Action, Studio},
-    Answer,
+    Answer, LensDrag,
 };
 use serde_json::{json, Value};
 use std::sync::Mutex;
@@ -29,7 +29,10 @@ async fn dispatch(app: AppHandle, action: Action) -> Answer<()> {
             s.candidates = copy.candidates;
         } else {
             let mut s = state.lock().unwrap();
-            let persist = !matches!(action, Action::Workspace { .. } | Action::Select { .. });
+            let persist = !matches!(
+                action,
+                Action::Workspace { .. } | Action::Select { .. } | Action::InspectCamera { .. }
+            );
             s.dispatch(action)?;
             if persist {
                 checkpoint(&handle, &s)?
@@ -41,24 +44,37 @@ async fn dispatch(app: AppHandle, action: Action) -> Answer<()> {
     .map_err(|_| "worker")??;
     app.emit("changed", ()).map_err(|_| "event".into())
 }
-#[tauri::command]
-fn draw(
-    window: WebviewWindow,
-    state: State<Shared>,
+#[derive(serde::Deserialize)]
+struct DrawRequest {
     x: f64,
     y: f64,
     w: f64,
     h: f64,
     viewport: f64,
-) -> Answer<Value> {
+    preview: Option<LensDrag>,
+}
+
+#[tauri::command]
+fn draw(window: WebviewWindow, state: State<Shared>, spec: DrawRequest) -> Answer<Value> {
     if window.label() != "main" {
         return Err("window".into());
     }
-    let scene = state.lock().unwrap().scene(w, h);
+    let DrawRequest {
+        x,
+        y,
+        w,
+        h,
+        viewport,
+        preview,
+    } = spec;
+    let scene = state.lock().unwrap().scene_preview(w, h, preview);
     #[cfg(target_os = "macos")]
     let native = gpu::draw(&window, &scene, x, y, viewport).is_some();
     #[cfg(not(target_os = "macos"))]
-    let native = false;
+    let native = {
+        let _ = (x, y, viewport);
+        false
+    };
     Ok(json!({"layout":scene.layout,"native":native}))
 }
 #[tauri::command]
@@ -149,15 +165,25 @@ fn main() {
             Ok(())
         })
         .register_uri_scheme_protocol("scene", |ctx, req| {
-            let dims: Vec<f64> = req
+            let path: Vec<_> = req
                 .uri()
                 .path()
+                .trim_start_matches('/')
                 .split('/')
-                .filter_map(|n| n.parse().ok())
                 .collect();
             let s = ctx.app_handle().state::<Shared>();
-            let svg = match dims.as_slice() {
-                [w, h] => s.lock().unwrap().scene(*w, *h).svg(),
+            let svg = match path.as_slice() {
+                [w, h, tail @ ..] => w
+                    .parse()
+                    .ok()
+                    .zip(h.parse().ok())
+                    .map(|(w, h)| {
+                        s.lock()
+                            .unwrap()
+                            .scene_preview(w, h, LensDrag::from_path(tail))
+                            .editor_svg()
+                    })
+                    .unwrap_or_default(),
                 _ => String::new(),
             };
             tauri::http::Response::builder()

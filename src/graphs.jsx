@@ -268,8 +268,14 @@ const Graph = memo(function Graph({ type, expanded, expand }) {
 });
 export function Graphs() {
   const [full, show] = useState("");
+  const { t } = useStudio();
   return (
-    <div className="graphs">
+    <div
+      className="graphs"
+      tabIndex={0}
+      role="region"
+      aria-label={t("analysis")}
+    >
       {["mtf", "spot", "color"]
         .filter((k) => !full || k === full)
         .map((type) => (

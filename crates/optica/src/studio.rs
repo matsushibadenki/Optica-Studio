@@ -7,17 +7,26 @@ pub enum Action {
     Preset {
         count: usize,
     },
+    LoadSnippet {
+        id: String,
+    },
     Load {
         doc: Document,
     },
     Select {
         index: usize,
     },
+    InspectCamera {
+        panel: CameraPanel,
+    },
     Add,
     Remove,
     Move {
         index: usize,
         to: usize,
+    },
+    DragLens {
+        edit: LensDrag,
     },
     Edit {
         id: u32,
@@ -56,6 +65,7 @@ pub struct Studio {
     pub analysis: Analysis,
     pub view: View,
     pub selected: usize,
+    pub camera_panel: Option<CameraPanel>,
     pub mode: String,
     pub lang: String,
     pub revision: u64,
@@ -67,6 +77,15 @@ pub struct Studio {
     #[serde(skip)]
     future: Vec<Document>,
 }
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CameraPanel {
+    Aperture,
+    Shutter,
+    Image,
+    Mount,
+}
 impl Default for Studio {
     fn default() -> Self {
         let doc = Document::preset(3);
@@ -76,6 +95,7 @@ impl Default for Studio {
             analysis,
             view: View::default(),
             selected: 0,
+            camera_panel: None,
             mode: "design".into(),
             lang: "ja".into(),
             candidates: vec![],
@@ -93,16 +113,25 @@ impl Studio {
         value["undo"] = json!(!self.past.is_empty());
         value["redo"] = json!(!self.future.is_empty());
         value["catalog"] = catalog();
+        value["snippets"] = json!(LENS_SNIPPETS);
+        value["mount_presets"] = json!(MOUNT_PRESETS);
         value
     }
     pub fn scene(&self, w: f64, h: f64) -> Scene {
-        Scene::new(
-            &self.doc,
-            self.view,
-            self.selected,
-            w.clamp(1., 8192.),
-            h.clamp(1., 8192.),
-        )
+        self.scene_preview(w, h, None)
+    }
+    pub fn scene_preview(&self, w: f64, h: f64, edit: Option<LensDrag>) -> Scene {
+        let width = w.clamp(1., 8192.);
+        let height = h.clamp(1., 8192.);
+        if let Some(edit) = edit.filter(|e| e.revision == self.revision && self.view.angle == 0.) {
+            let mut doc = self.doc.clone();
+            if let Ok((selected, shift)) = edit.apply(&mut doc) {
+                return Scene::with_reference(
+                    &doc, &self.doc, self.view, selected, width, height, shift,
+                );
+            }
+        }
+        Scene::new(&self.doc, self.view, self.selected, width, height)
     }
     pub fn commit(&mut self, doc: Document) -> Answer<()> {
         doc.validate()?;
@@ -134,13 +163,29 @@ impl Studio {
         match action {
             Preset { count } if (1..=3).contains(&count) => {
                 d = Document::preset(count);
+                d.shutter = self.doc.shutter.clone();
+                d.image_plane = self.doc.image_plane.clone();
+                d.mount = self.doc.mount.clone();
+                self.camera_panel = None;
                 selected = 0
+            }
+            LoadSnippet { id } => {
+                d = lens_snippet(&id)?.document()?;
+                d.shutter = self.doc.shutter.clone();
+                d.image_plane = self.doc.image_plane.clone();
+                d.mount = self.doc.mount.clone();
+                self.camera_panel = None;
+                selected = 0;
             }
             Load { doc } => {
                 d = doc;
                 selected = 0
             }
-            Select { index } if index < d.lenses.len() => selected = index,
+            Select { index } if index < d.lenses.len() => {
+                selected = index;
+                self.camera_panel = None;
+            }
+            InspectCamera { panel } => self.camera_panel = Some(panel),
             Add => {
                 let id = d.lenses.iter().map(|l| l.id).max().unwrap() + 1;
                 let diameter = d.pupil_mm.max(24.);
@@ -163,6 +208,11 @@ impl Studio {
                 d.lenses.insert(to, lens);
                 selected = to;
             }
+            DragLens { edit } if edit.revision == self.revision && self.view.angle == 0. => {
+                selected = edit.apply(&mut d)?.0;
+                self.camera_panel = None;
+            }
+            DragLens { .. } => return Err("drag_stale".into()),
             Edit { id, field, value } => {
                 let lens = d.lenses.iter_mut().find(|l| l.id == id).ok_or("lens")?;
                 let mut obj = json!(lens);
@@ -187,7 +237,15 @@ impl Studio {
             Setting { field, value }
                 if matches!(
                     field.as_str(),
-                    "name" | "enabled" | "field_deg" | "defocus_mm" | "pupil_mm"
+                    "name"
+                        | "enabled"
+                        | "field_deg"
+                        | "defocus_mm"
+                        | "pupil_mm"
+                        | "aperture"
+                        | "shutter"
+                        | "image_plane"
+                        | "mount"
                 ) =>
             {
                 let mut obj = json!(d);
@@ -218,7 +276,15 @@ impl Studio {
             Locale { lang } if ["ja", "en", "zh"].contains(&lang.as_str()) => self.lang = lang,
             Focus => d.refocus()?,
             Optimize { target } => self.candidates = vec![d.optimize(target)?],
-            Explore { prompt } => self.candidates = explore(&prompt)?,
+            Explore { prompt } => {
+                self.candidates = explore(&prompt)?;
+                for candidate in &mut self.candidates {
+                    candidate.doc.shutter = d.shutter.clone();
+                    candidate.doc.image_plane = d.image_plane.clone();
+                    candidate.doc.mount = d.mount.clone();
+                    candidate.metrics = candidate.doc.analyze().metrics;
+                }
+            }
             Apply { index } => {
                 d = self.candidates.get(index).ok_or("candidate")?.doc.clone();
                 self.mode = "design".into();

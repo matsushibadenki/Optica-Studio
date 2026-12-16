@@ -1,0 +1,80 @@
+{
+  "aperture": {
+    "after_lens": 2,
+    "diameter_mm": 7.605424
+  },
+  "defocus_mm": -2.359778,
+  "enabled": [
+    true,
+    true,
+    true
+  ],
+  "field_deg": 0.0,
+  "image_plane": {
+    "format": "full_frame"
+  },
+  "lenses": [
+    {
+      "diameter": 13.488363,
+      "front": {
+        "radius": 9.062494
+      },
+      "gap": 0.800872,
+      "glass": "N-BK7",
+      "id": 1,
+      "rear": {
+        "radius": 0.0
+      },
+      "thickness": 3.624998
+    },
+    {
+      "diameter": 12.64534,
+      "front": {
+        "radius": -31.276142
+      },
+      "gap": 3.793602,
+      "glass": "N-F2",
+      "id": 2,
+      "rear": {
+        "radius": 8.767436
+      },
+      "thickness": 0.590116
+    },
+    {
+      "diameter": 12.308131,
+      "front": {
+        "radius": -46.914213
+      },
+      "gap": 0.101163,
+      "glass": "N-BK7",
+      "id": 3,
+      "rear": {
+        "radius": 10.622086
+      },
+      "thickness": 0.505814
+    },
+    {
+      "diameter": 12.308131,
+      "front": {
+        "radius": 10.622086
+      },
+      "gap": 0.0,
+      "glass": "N-F2",
+      "id": 4,
+      "rear": {
+        "radius": -15.469467
+      },
+      "thickness": 3.372091
+    }
+  ],
+  "name": "Tessar Type · Air-spaced Study",
+  "pupil_mm": 10.714203,
+  "schema_version": "1.0",
+  "shutter": {
+    "exposure_s": 0.008
+  },
+  "target": {
+    "f_number": 5.6,
+    "focal_length": 50.0
+  }
+}
