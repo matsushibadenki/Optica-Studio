@@ -1,5 +1,7 @@
 # Optica Studio
 
+<img src="docs/images/optical-studio-image.png">
+
 カメラレンズの初期設計を行うローカルデスクトップアプリです。画面は日本語、English、简体中文を切り替えられます。初回は 3 枚構成の Studio Triplet を開きます。
 
 ## 起動
@@ -11,11 +13,11 @@ npm ci
 npm start
 ```
 
-| 操作 | コマンド |
-| --- | --- |
-| macOS アプリを作成 | `npm run tauri -- build --bundles app` |
-| CLI と MCP サーバーを作成 | `cargo build --release -p optica-cli` |
-| Rust の全テスト | `cargo test --workspace` |
+| 操作                       | コマンド                                           |
+| -------------------------- | -------------------------------------------------- |
+| macOS アプリを作成         | `npm run tauri -- build --bundles app`             |
+| CLI と MCP サーバーを作成  | `cargo build --release -p optica-cli`              |
+| Rust の全テスト            | `cargo test --workspace`                           |
 | ブラウザ用の開発プレビュー | `npm run dev` の後に http://localhost:1420/ を開く |
 
 開発プレビューは同一マシンのブラウザタブ間でメモリ上のセッションを共有します。Vite が Rust の子プロセスを起動するため初回にビルド時間がかかります。静的ファイルだけで動く Web 版はありません。
@@ -60,12 +62,12 @@ target/release/optica-cli <<'JSON'
 JSON
 ```
 
-| 用途 | ツール |
-|---|---|
-| 読み込み・構成 | get_system / get_schema / create_system / add_lens / update_surface / search_materials |
-| 検証・履歴 | validate_design / compare_designs / commit_design / rollback_design / redo_design |
-| 評価 | trace_rays / calculate_mtf / calculate_psf / analyze_aberrations / calculate_sensitivity / analyze_tolerance |
-| 候補作成 | explore_designs / optimize_system |
+| 用途           | ツール                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| 読み込み・構成 | get_system / get_schema / create_system / add_lens / update_surface / search_materials                       |
+| 検証・履歴     | validate_design / compare_designs / commit_design / rollback_design / redo_design                            |
+| 評価           | trace_rays / calculate_mtf / calculate_psf / analyze_aberrations / calculate_sensitivity / analyze_tolerance |
+| 候補作成       | explore_designs / optimize_system                                                                            |
 
 `commit_design` は `{"doc": ...}` を受け取ります。変更前に構造、ID、各面の定義域、面の交差を検査します。候補生成は読み取り専用です。CLI は終了時に状態を破棄します。
 
