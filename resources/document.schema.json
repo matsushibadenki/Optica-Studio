@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "Face": {
+      "additionalProperties": false,
+      "properties": {
+        "a4": {
+          "default": 0.0,
+          "description": "Fourth-order aspheric coefficient in mm^-3.",
+          "format": "double",
+          "type": "number"
+        },
+        "conic": {
+          "default": 0.0,
+          "format": "double",
+          "type": "number"
+        },
+        "radius": {
+          "description": "Signed radius in mm. Zero means plane.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "radius"
+      ],
+      "type": "object"
+    },
+    "Glass": {
+      "enum": [
+        "N-BK7",
+        "N-F2",
+        "N-SF11"
+      ],
+      "type": "string"
+    },
+    "Lens": {
+      "additionalProperties": false,
+      "properties": {
+        "diameter": {
+          "format": "double",
+          "type": "number"
+        },
+        "front": {
+          "$ref": "#/$defs/Face"
+        },
+        "gap": {
+          "format": "double",
+          "type": "number"
+        },
+        "glass": {
+          "$ref": "#/$defs/Glass"
+        },
+        "id": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rear": {
+          "$ref": "#/$defs/Face"
+        },
+        "thickness": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "front",
+        "rear",
+        "thickness",
+        "diameter",
+        "gap",
+        "glass"
+      ],
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "f_number": {
+          "format": "double",
+          "type": "number"
+        },
+        "focal_length": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "focal_length",
+        "f_number"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "defocus_mm": {
+      "format": "double",
+      "type": "number"
+    },
+    "enabled": {
+      "items": {
+        "type": "boolean"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "type": "array"
+    },
+    "field_deg": {
+      "format": "double",
+      "type": "number"
+    },
+    "lenses": {
+      "items": {
+        "$ref": "#/$defs/Lens"
+      },
+      "type": "array"
+    },
+    "name": {
+      "type": "string"
+    },
+    "pupil_mm": {
+      "format": "double",
+      "type": "number"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "target": {
+      "$ref": "#/$defs/Target"
+    }
+  },
+  "required": [
+    "schema_version",
+    "name",
+    "target",
+    "lenses",
+    "pupil_mm",
+    "field_deg",
+    "defocus_mm",
+    "enabled"
+  ],
+  "title": "Document",
+  "type": "object"
+}

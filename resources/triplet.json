@@ -1,0 +1,69 @@
+{
+  "defocus_mm": 0.056,
+  "enabled": [
+    true,
+    true,
+    true
+  ],
+  "field_deg": 0.0,
+  "lenses": [
+    {
+      "diameter": 32.0,
+      "front": {
+        "a4": -2.971e-06,
+        "conic": 0.0,
+        "radius": 25.0
+      },
+      "gap": 6.0,
+      "glass": "N-BK7",
+      "id": 1,
+      "rear": {
+        "a4": 0.0,
+        "conic": 0.0,
+        "radius": -56.885
+      },
+      "thickness": 9.0
+    },
+    {
+      "diameter": 26.0,
+      "front": {
+        "a4": 0.0,
+        "conic": 0.0,
+        "radius": -24.0
+      },
+      "gap": 6.0,
+      "glass": "N-F2",
+      "id": 2,
+      "rear": {
+        "a4": 0.0,
+        "conic": 0.0,
+        "radius": 24.877
+      },
+      "thickness": 3.0
+    },
+    {
+      "diameter": 28.0,
+      "front": {
+        "a4": 0.0,
+        "conic": 0.0,
+        "radius": 24.539
+      },
+      "gap": 3.0,
+      "glass": "N-BK7",
+      "id": 3,
+      "rear": {
+        "a4": 0.0,
+        "conic": 0.0,
+        "radius": -30.895
+      },
+      "thickness": 8.0
+    }
+  ],
+  "name": "Studio Triplet",
+  "pupil_mm": 18.0,
+  "schema_version": "1.0",
+  "target": {
+    "f_number": 2.8,
+    "focal_length": 50.0
+  }
+}
